@@ -28,6 +28,170 @@ Aplikasi meeting desktop dengan asisten AI terintegrasi secara *real-time* yang 
 
 ```text
 proact/
+├── .github/        # CI/CD workflows & tata kelola repo
+├── apps/           # Aplikasi deployable (desktop, server, worker, web-admin)
+├── crates/         # Library Rust internal bersama
+├── packages/       # Paket TypeScript / Svelte 5 bersama
+├── database/       # Migrasi & seed PostgreSQL
+├── .sqlx/          # Cache metadata query compile-time SQLx
+├── infra/          # Docker Compose, Dockerfile, Helm, & observability
+├── docs/           # ADR, diagram arsitektur, & runbooks
+└── scripts/        # Skrip otomasi
+```
+
+<details>
+<summary><b>Lihat struktur direktori lengkap (klik untuk membuka)</b></summary>
+
+```text
+proact/
+├── .github/
+│   ├── CODEOWNERS
+│   ├── dependabot.yml / renovate.json
+│   └── workflows/
+│       ├── ci-rust.yml
+│       ├── ci-frontend.yml
+│       ├── ci-migrations.yml
+│       ├── release-server.yml
+│       └── release-desktop.yml
+│
+├── apps/
+│   ├── desktop/                             # Paket TS: @proact/desktop (eks proact/proact/)
+│   │   ├── package.json
+│   │   ├── vite.config.ts                   # Saat ini: vite.config.js
+│   │   ├── tsconfig.json
+│   │   ├── src/
+│   │   │   ├── routes/
+│   │   │   │   ├── +layout.ts
+│   │   │   │   ├── (main)/
+│   │   │   │   └── (overlay)/
+│   │   │   └── lib/
+│   │   │       ├── features/                # meeting/, transcript/, assistant/, screen/
+│   │   │       └── stores/
+│   │   └── src-tauri/                       # Crate Rust: proact-desktop
+│   │       ├── Cargo.toml
+│   │       ├── build.rs
+│   │       ├── tauri.conf.json
+│   │       ├── capabilities/
+│   │       │   ├── main.json
+│   │       │   └── overlay.json
+│   │       ├── icons/
+│   │       └── src/
+│   │           ├── main.rs
+│   │           ├── lib.rs
+│   │           ├── commands/
+│   │           ├── events.rs
+│   │           └── state.rs
+│   │
+│   ├── server/                              # Crate Rust: proact-server (eks proact/server/)
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── main.rs
+│   │       ├── router.rs
+│   │       ├── handlers/
+│   │       └── extractors/
+│   │
+│   ├── worker/                              # Crate Rust: proact-worker
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── main.rs
+│   │       └── jobs/                        # summarize_meeting, embed_chunks, detect_action_items, cleanup
+│   │
+│   └── web-admin/                           # Paket TS (opsional): @proact/web-admin
+│       ├── package.json
+│       └── src/
+│
+├── crates/                                  # Library Rust internal bersama (tanpa binary mandiri)
+│   ├── core-domain/                         # Crate: proact-core
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── meeting.rs
+│   │       ├── assistant.rs
+│   │       ├── ports/
+│   │       └── error.rs
+│   ├── shared-config/                       # Crate: proact-config
+│   ├── shared-telemetry/                    # Crate: proact-telemetry
+│   ├── shared-proto/                        # Crate: proact-proto
+│   ├── infra-postgres/                      # Crate: proact-postgres
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── pool.rs
+│   │       ├── repositories/                # meeting_repo.rs, transcript_repo.rs, vector_repo.rs
+│   │       └── row_mappers.rs
+│   ├── infra-redis/                         # Crate: proact-redis
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── client.rs
+│   │       ├── cache.rs
+│   │       ├── pubsub.rs
+│   │       ├── streams.rs
+│   │       └── rate_limit.rs
+│   ├── media-capture/                       # Crate: proact-capture
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── audio/
+│   │       ├── screen/
+│   │       └── vad/
+│   └── ai-engine/                           # Crate: proact-ai
+│       ├── Cargo.toml
+│       └── src/
+│           ├── stt/
+│           ├── multimodal/
+│           ├── detection/
+│           ├── rag/
+│           └── prompts/
+│
+├── packages/                                # Library TS/Svelte internal bersama
+│   ├── bindings/                            # @proact/bindings
+│   │   ├── package.json
+│   │   └── src/
+│   │       ├── tauri.ts
+│   │       └── api.ts
+│   ├── ui/                                  # @proact/ui
+│   ├── api-client/                          # @proact/api-client
+│   └── config-ts/                           # @proact/config-ts
+│
+├── database/
+│   ├── migrations/
+│   │   ├── 202612210001_init_extensions.sql
+│   │   ├── 202612210002_tenants_and_users.sql
+│   │   ├── 202612210003_meetings_transcripts.sql
+│   │   └── 202612210004_embeddings_hnsw.sql
+│   └── seeds/
+│
+├── .sqlx/
+│
+├── infra/
+│   ├── compose/
+│   │   └── compose.dev.yaml
+│   ├── docker/
+│   │   ├── server.Dockerfile
+│   │   └── worker.Dockerfile
+│   ├── helm/
+│   └── observability/
+│
+├── docs/
+│   ├── adr/
+│   ├── architecture/
+│   └── runbooks/
+│
+├── scripts/
+├── target/                                  # Output kompilasi Cargo (masuk .gitignore)
+├── Cargo.toml
+├── Cargo.lock
+├── rust-toolchain.toml
+├── deny.toml
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
+├── package.json
+├── turbo.json
+├── Justfile
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+</details>
+proact/
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── dependabot.yml / renovate.json
