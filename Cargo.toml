@@ -1,0 +1,6 @@
+[workspace]
+resolver = "3"
+members = [
+  "proact/src-tauri",
+  "server",
+]
