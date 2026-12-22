@@ -9,6 +9,65 @@ Aplikasi meeting desktop dengan asisten AI terintegrasi secara *real-time* yang 
 3. Mengembangkan kemampuan asisten untuk memahami konteks percakapan dan konten layar yang dibagikan.
 4. Mengembangkan fitur deteksi pertanyaan atau masalah dalam meeting, lalu memberikan jawaban atau solusi secara langsung.
 
+## Architecture
+
+```mermaid
+flowchart TB
+  G["AUTH — Google OAuth 2.0 / OIDC<br/>Auth, Token & JWKS (certs)"]
+  subgraph CLIENT["CLIENT — apps/desktop/ (Tauri v2 + Svelte 5)"]
+    WM["Window (main): Video Call, Transkrip,<br/>Ringkasan, Settings (livekit-client)"]
+    WO["Window (overlay) Always-on-Top:<br/>Deteksi Q&A & Saran AI (overlay.json)"]
+    SH["Rust Shell (src-tauri/) + media-capture<br/>Loopback 127.0.0.1 | PKCE S256 | Keyring<br/>Mic/Loopback, Screen Diff, Silero VAD"]
+    BR["Browser Sistem OS (Login Google)"]
+  end
+  subgraph CORE["CONTROL, MEDIA & AI"]
+    SV["apps/server/ (Axum 0.8.9 + Tokio)<br/>Google Exchange/JWKS | ProAct JWT<br/>CRUD, WS/SSE, livekit-api, Rate Limit"]
+    LK["LiveKit SFU + TURN (Docker/Cloud)<br/>WSS 443 | Fallback 7881 | UDP 50k-60k"]
+    AI["apps/worker-ai/ (Python LiveKit Agents)<br/>VAD, STT, Gemini Live/OpenAI, RAG, Q&A"]
+    WK["apps/worker/ (Rust Background)<br/>summarize, embed_chunks, action_items, cleanup"]
+  end
+  subgraph DATA["DATA, CACHE & QUEUE"]
+    RD[("Redis 1.8: Session Hash, Cache TTL,<br/>Rate Limit, Pub/Sub & Streams")]
+    PG[("PostgreSQL + pgvector 0.4.2 (sqlx 0.9.1)<br/>RLS (org_id) | UUID v7 | users, meetings,<br/>transcripts, HNSW + FTS Hybrid RRF")]
+  end
+  OBS["OBS: tracing JSON -> OTel -> Prometheus + Grafana | Docker, Helm/K8s, CI/CD"]
+  WM e1@-->|"IPC tauri-specta"| SH
+  WO e2@-->|"IPC tauri-specta"| SH
+  SH e3@-->|"1a. Open OAuth+PKCE"| BR
+  BR e4@-->|"1b. Login & Consent"| G
+  BR e5@-->|"1c. Redirect code"| SH
+  SH e6@-->|"2. REST & WS/SSE"| SV
+  SV e7@-->|"Exchange & JWKS"| G
+  SV e8@-->|"Room & Token"| LK
+  WM e9@-->|"3. WebRTC UDP/SRTP"| LK
+  LK e10@-->|"4. Data Channel Q&A"| WO
+  LK e11@-->|"Audio/Screen & Dispatch"| AI
+  AI e12@-->|"RAG Lookup"| SV
+  SV e13@-->|"Pub/Sub & XADD"| RD
+  RD e14@-->|"XREADGROUP/XACK"| WK
+  SV e15@-->|"SQLx Queries"| PG
+  AI e16@-->|"Save Transcript"| PG
+  WK e17@-->|"Summaries & Vectors"| PG
+  PG ~~~ OBS
+  e1@{ animation: fast }
+  e2@{ animation: fast }
+  e3@{ animation: fast }
+  e4@{ animation: fast }
+  e5@{ animation: fast }
+  e6@{ animation: fast }
+  e7@{ animation: fast }
+  e8@{ animation: fast }
+  e9@{ animation: fast }
+  e10@{ animation: fast }
+  e11@{ animation: fast }
+  e12@{ animation: fast }
+  e13@{ animation: fast }
+  e14@{ animation: slow }
+  e15@{ animation: slow }
+  e16@{ animation: slow }
+  e17@{ animation: slow }
+
+  
 ## Tech Stack Utama
 
 | Lapisan | Teknologi | Peran |
