@@ -66,7 +66,7 @@ flowchart TB
   e15@{ animation: slow }
   e16@{ animation: slow }
   e17@{ animation: slow }
-
+```
   
 ## Tech Stack Utama
 
